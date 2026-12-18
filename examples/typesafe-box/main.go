@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
@@ -47,7 +48,7 @@ func run() error {
 
 	reference := rand.Text()
 	response, err := client.Evaluate(ctx, &typesafe.Request{
-		Model: "jev-1.14.0",
+		Model: cmp.Or(os.Getenv("TYPESAFE_MODEL"), "jev-1.16.0"),
 		State: map[string]any{"photo": reference},
 		Assets: map[string]typesafe.Image{
 			reference: {Data: data},

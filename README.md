@@ -58,7 +58,13 @@ fmt.Println(department.Choice, department.Confidence, department.Probabilities)
 
 `Choice` selects a named option, `Score` evaluates ordered levels, `Noul` returns the probability of yes, and `Box` locates a target in an image. Responses retain probabilities, confidence, score legends, box coordinates, model identity, and token usage. State accepts text, JSON objects, or arrays; question instructions and criteria can also contain structured JSON.
 
-The default model is `jev-latest`. Set `Options.Model` for a client default or `Request.Model` for a single evaluation. `Options` also accepts an API key, base URL, HTTP client, and `Headers` (`http.Header`) to add or override request headers. The client copies configured headers and preserves them across retries. The default timeout is ten seconds; context cancellation is preserved. Use `errors.As` with `*typesafe.APIError` to inspect `StatusCode` and `RetryAfter`.
+### Model and endpoint
+
+The client defaults to `jev-latest`, a moving alias. To pin [Jev 1.16](https://typesafe.ai/blog/jev-1-16), use `typesafe.New(&typesafe.Options{Model: "jev-1.16.0"})` or set `Request.Model` for one evaluation. `Response.Model` identifies the version that answered. The [context filter](#dynamic-context-filter) has its own `Config.Model`. Recheck any tuned confidence or probability thresholds when switching [model versions](https://docs.typesafe.ai/models).
+
+`Options.BaseURL` defaults to `https://api.typesafe.ai`. For [US-only processing](https://docs.typesafe.ai/api/regional-endpoints), set it to `https://api.us.typesafe.ai` without the request path. TypeSafe charges a 10% premium for this endpoint.
+
+`Options` also accepts an API key, HTTP client, and `Headers` (`http.Header`) to add or override request headers. The client copies configured headers and preserves them across retries. [Long context](https://docs.typesafe.ai/models#long-context) requires `TypeSafe-Danger-Zone-Long-Context: true`. The default timeout is ten seconds. Context cancellation is preserved. Use `errors.As` with `*typesafe.APIError` to inspect `StatusCode` and `RetryAfter`.
 
 ### Images
 
@@ -88,13 +94,14 @@ response, err := client.Evaluate(ctx, &typesafe.Request{
 })
 ```
 
-The client detects the format and base64-encodes the bytes in JSON. Files must be at most 16 MiB, each side 256–1568 pixels, and at least 78,400 pixels in total. Encoded image requests, including base64 and text, are capped at 32 MiB. Prepare upright, still images before sending; the client does not resize or rotate them. Every asset must be referenced, including when nested or embedded in a longer string. See [TypeSafe's image documentation](https://docs.typesafe.ai/images) and the [image example](examples/typesafe-images).
+The client detects the format and base64-encodes the bytes in JSON. Files must be at most 16 MiB, with both width and height between 280 and 1568 pixels inclusive. Encoded image requests, including base64 and text, are capped at 32 MiB. Prepare upright, still images before sending. The client does not resize or rotate them. Every asset must be referenced, including when nested or embedded in a longer string. See [TypeSafe's image documentation](https://docs.typesafe.ai/images) and the [image example](examples/typesafe-images).
 
 ### Box questions
 
-Add a `typesafe.Box` question to an image request and select `Model: "jev-1.14.0"` or `"jev-preview"`:
+Box requires Jev 1.14 or later. The following request fields pin Jev 1.16 and ask about a bench in the image.
 
 ```go
+Model: "jev-1.16.0",
 Questions: map[string]typesafe.Question{
     "bench_present": typesafe.Noul{Instructions: "Is there a park bench in `photo`?"},
     "bench": typesafe.Box{Instructions: "the park bench in `photo`"},
