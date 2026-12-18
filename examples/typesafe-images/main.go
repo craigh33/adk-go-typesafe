@@ -34,6 +34,7 @@ func run() error {
 	client, err := typesafe.New(&typesafe.Options{
 		APIKey:  os.Getenv("TYPESAFE_API_KEY"),
 		BaseURL: os.Getenv("TYPESAFE_BASE_URL"),
+		Model:   os.Getenv("TYPESAFE_MODEL"),
 		Headers: http.Header{
 			"Typesafe-Danger-Zone-Images": {"true"},
 		},

@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -22,7 +23,7 @@ import (
 	"time"
 )
 
-const mixedResponse = `{"model":"jev-test","answers":{
+const mixedResponse = `{"model":"jev-1.16.0","answers":{
 "route":{"type":"choice","choice":"billing","confidence":0.8,"probabilities":{"billing":0.9,"support":0.1}},
 "priority":{"type":"score","score":0.0,"confidence":1.0,"legend":{"0":"low","1":{"severity":"high"}},"probabilities":{"0":1.0,"1":0.0}},
 "urgent":{"type":"noul","noul":0.0}},"usage":{"input_tokens":123,"output_tokens":0}}`
@@ -100,7 +101,7 @@ func TestEvaluateMixedRequest(t *testing.T) {
 		t.Fatalf("score lost data: %#v", response.Answers["priority"])
 	}
 	noul, ok := response.Answers["urgent"].(NoulAnswer)
-	if !ok || noul.Noul != 0 || response.Usage.OutputTokens != 0 || response.Model != "jev-test" {
+	if !ok || noul.Noul != 0 || response.Usage.OutputTokens != 0 || response.Model != "jev-1.16.0" {
 		t.Fatalf("response lost zero values or metadata: %#v", response)
 	}
 	if request.Model != "" {
@@ -110,30 +111,47 @@ func TestEvaluateMixedRequest(t *testing.T) {
 
 func TestModelOverrides(t *testing.T) {
 	t.Parallel()
-	for _, override := range []string{"", "jev-pinned"} {
-		t.Run(override, func(t *testing.T) {
-			t.Parallel()
-			client := testClient(t, func(w http.ResponseWriter, r *http.Request) {
-				var body struct {
-					Model string `json:"model"`
-				}
-				json.NewDecoder(r.Body).Decode(&body)
-				want := "jev-client"
-				if override != "" {
-					want = override
-				}
-				if body.Model != want {
-					t.Errorf("model = %q, want %q", body.Model, want)
-				}
-				fmt.Fprint(w, mixedResponse)
-			})
-			client.model = "jev-client"
-			request := mixedRequest()
-			request.Model = override
-			if _, err := client.Evaluate(t.Context(), request); err != nil {
-				t.Fatal(err)
+
+	var sent []string
+	client, err := New(&Options{
+		APIKey:  "test-key",
+		Model:   "jev-1.16.0",
+		BaseURL: "https://api.us.typesafe.ai",
+		HTTPClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			defer r.Body.Close()
+			if r.URL.String() != "https://api.us.typesafe.ai/v1/systemone" {
+				t.Errorf("unexpected regional endpoint: %s", r.URL)
 			}
-		})
+			var body struct {
+				Model string `json:"model"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				return nil, err
+			}
+			sent = append(sent, body.Model)
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(strings.NewReader(mixedResponse)),
+			}, nil
+		})},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, override := range []string{"", "jev-preview", ""} {
+		request := mixedRequest()
+		request.Model = override
+		response, err := client.Evaluate(t.Context(), request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if response.Model != "jev-1.16.0" {
+			t.Errorf("resolved model = %q, want jev-1.16.0", response.Model)
+		}
+	}
+	if want := []string{"jev-1.16.0", "jev-preview", "jev-1.16.0"}; !slices.Equal(sent, want) {
+		t.Errorf("models sent = %v, want %v", sent, want)
 	}
 }
 
@@ -213,7 +231,7 @@ func TestEvaluateBoxAnswer(t *testing.T) {
 	}
 
 	request := mixedRequest()
-	request.Model = "jev-1.14.0"
+	request.Model = "jev-1.16.0"
 	request.State = map[string]any{"photo": "photo-reference"}
 	request.Assets = map[string]Image{"photo-reference": {Data: encoded.Bytes()}}
 	request.Questions["bench"] = Box{
@@ -805,18 +823,17 @@ func TestValidateImageAssets(t *testing.T) {
 		size          int
 		wantError     string
 	}{
-		{name: "minimum area", width: 280, height: 280},
-		{name: "minimum side", width: 256, height: 307},
+		{name: "minimum sides", width: 280, height: 280},
 		{name: "maximum sides", width: 1568, height: 1568},
 		{name: "minimum JPEG", width: 280, height: 280, format: "jpeg"},
 		{name: "empty", wantError: "1 byte to 16 MiB"},
 		{name: "invalid header", size: 100, wantError: "PNG or JPEG"},
 		{name: "unsupported format", width: 280, height: 280, format: "gif", wantError: "PNG or JPEG"},
 		{name: "file too large", size: (16 << 20) + 1, wantError: "1 byte to 16 MiB"},
-		{name: "side too small", width: 255, height: 400, wantError: "256 to 1568"},
-		{name: "width too large", width: 1569, height: 280, wantError: "256 to 1568"},
-		{name: "height too large", width: 280, height: 1569, wantError: "256 to 1568"},
-		{name: "area too small", width: 256, height: 256, wantError: "78400"},
+		{name: "width too small", width: 279, height: 400, wantError: "280 to 1568"},
+		{name: "height too small", width: 400, height: 279, wantError: "280 to 1568"},
+		{name: "width too large", width: 1569, height: 280, wantError: "280 to 1568"},
+		{name: "height too large", width: 280, height: 1569, wantError: "280 to 1568"},
 		{name: "blank reference", width: 280, height: 280, reference: " \t", wantError: "references"},
 		{name: "reference limit", width: 280, height: 280, reference: strings.Repeat("a", 1024)},
 		{name: "long reference", width: 280, height: 280, reference: strings.Repeat("a", 1025), wantError: "references"},
