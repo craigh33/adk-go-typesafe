@@ -12,7 +12,7 @@ make -C examples/typesafe-box run
 
 Sends the bundled [park photo](../images/empty-park.jpg), asks a Noul question about whether a bench is present, and a Box question to locate it. Prints the full response. Set `IMAGE=/absolute/path/to/photo.jpg` to use another PNG or JPEG. See the [image credits](../images/README.md) and [image requirements](../typesafe-images/README.md).
 
-Box requires Jev 1.14, so this example pins `jev-1.14.0` and sets `Typesafe-Danger-Zone-Images: true` through `Options.Headers`. A live call uses your TypeSafe account.
+This example defaults to `jev-1.16.0` and sets `TypeSafe-Danger-Zone-Images: true` through `Options.Headers`. Set `TYPESAFE_MODEL` to select another [model that supports Box](https://docs.typesafe.ai/models) (Jev 1.14 or later). A live call uses your TypeSafe account.
 
 Read the location with `response.Answers["bench"].(typesafe.BoxAnswer)`. Its `Box` contains `Top`, `Bottom`, `Left`, and `Right`, each between zero and one. Multiply horizontal edges by image width and vertical edges by image height to get pixel coordinates. `Confidence` is a `*float64` and may be nil when the model does not provide confidence.
 

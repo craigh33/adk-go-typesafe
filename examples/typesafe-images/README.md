@@ -14,4 +14,4 @@ Sends a PNG or JPEG as a base64 JSON asset and asks Noul and Choice questions ab
 
 The bundled [person indoors](../images/person-indoors.jpg) and [empty park](../images/empty-park.jpg) are CC0 photographs from Wikimedia Commons; see the [image credits](../images/README.md). Pass either path, or your own image. Running `make run` from this example's directory uses the indoor sample; set `IMAGE=/path/to/photo.jpg` to override it.
 
-Prepare an upright, still image with each side 256–1568 pixels and at least 78,400 total pixels. The file must be at most 16 MiB; the complete JSON request, including base64, must fit within 32 MiB. The client does not resize or rotate images. See [TypeSafe's image documentation](https://docs.typesafe.ai/images).
+Prepare an upright, still image with each side 280–1568 pixels. The file must be at most 16 MiB and the complete JSON request, including base64, must fit within 32 MiB. The client does not resize or rotate images. See [TypeSafe's image documentation](https://docs.typesafe.ai/images).

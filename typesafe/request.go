@@ -21,9 +21,8 @@ const (
 	maxLevels  = 10
 
 	maxImageBytes      = 16 * mebibyte
-	minImageDimension  = 256
+	minImageDimension  = 280
 	maxImageDimension  = 1568
-	minImagePixels     = 78400
 	maxAssetReference  = 1024
 	maxAssetReferences = 64 * kibibyte
 )
@@ -147,11 +146,10 @@ func (r *Request) Validate() error {
 		case err != nil || (format != "png" && format != "jpeg"):
 			return fmt.Errorf("typesafe: asset %q: expected a PNG or JPEG image", reference)
 		case config.Width < minImageDimension || config.Height < minImageDimension ||
-			config.Width > maxImageDimension || config.Height > maxImageDimension ||
-			config.Width*config.Height < minImagePixels:
+			config.Width > maxImageDimension || config.Height > maxImageDimension:
 			return fmt.Errorf(
-				"typesafe: asset %q: image sides must be %d to %d pixels with at least %d total pixels",
-				reference, minImageDimension, maxImageDimension, minImagePixels,
+				"typesafe: asset %q: image sides must be %d to %d pixels",
+				reference, minImageDimension, maxImageDimension,
 			)
 		}
 	}
