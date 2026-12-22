@@ -6,7 +6,7 @@ require (
 	github.com/craigh33/adk-go-bedrock v1.8.26
 	github.com/craigh33/adk-go-typesafe v0.1.0
 	google.golang.org/adk/v2 v2.6.0
-	google.golang.org/genai v1.77.0
+	google.golang.org/genai v1.85.0
 )
 
 require (
