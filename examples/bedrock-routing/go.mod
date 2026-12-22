@@ -3,10 +3,10 @@ module github.com/craigh33/adk-go-typesafe/examples/bedrock-routing
 go 1.26.6
 
 require (
-	github.com/craigh33/adk-go-bedrock v1.8.26
+	github.com/craigh33/adk-go-bedrock v1.9.0
 	github.com/craigh33/adk-go-typesafe v0.1.0
 	google.golang.org/adk/v2 v2.6.0
-	google.golang.org/genai v1.77.0
+	google.golang.org/genai v1.82.0
 )
 
 require (
